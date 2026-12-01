@@ -1,1 +1,16 @@
 # Changelog
+
+[Compare changes](https://github.com/stacksjs/ts-heic/compare/v0.0.2...v0.0.3)
+
+## 🐛 Bug Fixes
+
+- **install**: make contributor hooks opt-in ([95627e1](https://github.com/stacksjs/ts-heic/commit/95627e1)) _(by Chris)_
+
+## 💚 Continuous Integration
+
+- name the Pantry publish token PANTRY_TOKEN ([4d01c59](https://github.com/stacksjs/ts-heic/commit/4d01c59)) _(by Chris)_
+
+## Contributors
+
+- _Chris_
+- _Chris Breuer_
