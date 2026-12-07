@@ -6,6 +6,14 @@ export type { FileTypeInfo, ISOBMFFBox } from './container/heif'
 export { findAllBoxes, findBox, getFtypInfo, parseISOBMFF, validateFtyp } from './container/heif'
 export type { DecodeOptions, HeicImageData, HeicMetadata } from './decoder'
 export { decodeHeic, getHeicMetadata, isHeic } from './decoder'
+export type {
+  EmbeddedPayloadType,
+  ImageInspection,
+  PreDecodeScanner,
+  PreDecodeScanVerdict,
+  ZavEngineLike,
+} from './inspect'
+export { createZavScanner, detectEmbeddedPayloads, inspect, inspectHeic, runPreDecodeScan } from './inspect'
 export type { NalUnit } from './hevc/nal'
 export { BitReader, isSliceNal, NalType, splitAnnexB, splitLengthPrefixed, toRbsp } from './hevc/nal'
 export type { DecodedPicture, SaoParams } from './hevc/picture'

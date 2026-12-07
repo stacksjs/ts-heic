@@ -5,6 +5,7 @@
  */
 import type { GridInfo, HeicInfo } from './container/heic'
 import type { SpsInfo } from './hevc/sps'
+import type { PreDecodeScanner } from './inspect'
 import { applyOrientation, yuv420ToRgba } from './color'
 import { getHeicInfo, getItemPayload } from './container/heic'
 import { getFtypInfo, parseISOBMFF } from './container/heif'
@@ -14,6 +15,7 @@ import { PictureDecoder } from './hevc/picture'
 import { parsePps } from './hevc/pps'
 import { applySao } from './hevc/sao'
 import { parseSps } from './hevc/sps'
+import { inspectHeic, runPreDecodeScan } from './inspect'
 
 export interface HeicMetadata extends HeicInfo {
   /** Parsed from the primary item's SPS; cross-checks the container. */
@@ -75,6 +77,16 @@ export interface DecodeOptions {
    * pixels stay in coded orientation.
    */
   applyTransforms?: boolean
+  /**
+   * When true, refuse inputs with trailing data after the last box or hidden
+   * data interleaved between boxes. Default: false.
+   */
+  strict?: boolean
+  /**
+   * Optional pre-decode scan hook (matching ts-images P8.19) invoked before
+   * decoding untrusted bytes.
+   */
+  scan?: PreDecodeScanner
 }
 
 interface Planes {
@@ -166,7 +178,21 @@ function cropPlanes(planes: Planes, x0: number, y0: number, width: number, heigh
 
 /** Decode a HEIC file to RGBA pixels. */
 export function decodeHeic(buffer: Uint8Array, options: DecodeOptions = {}): HeicImageData {
-  const boxes = parseISOBMFF(buffer)
+  const inspection = inspectHeic(buffer)
+  if (options.scan)
+    runPreDecodeScan(buffer, inspection, options.scan)
+  if (!inspection.validStructure)
+    throw new Error(`ts-heic: invalid ISOBMFF structure: ${inspection.structureErrors.join('; ')}`)
+  if (options.strict && (inspection.hasTrailingData || inspection.interleavedLength > 0)) {
+    const embedded = inspection.embeddedTypes.length > 0
+      ? ` (embedded: ${inspection.embeddedTypes.join(', ')})`
+      : ''
+    throw new Error(
+      `ts-heic: refusing HEIC with ${inspection.trailingLength} trailing and ${inspection.interleavedLength} interleaved bytes${embedded}`,
+    )
+  }
+
+  const boxes = parseISOBMFF(inspection.logicalEnd ? buffer.subarray(0, inspection.logicalEnd) : buffer)
   const info = getHeicInfo(buffer, boxes)
   if (!info.hvcC)
     throw new Error('ts-heic: primary item has no HEVC configuration (hvcC)')
